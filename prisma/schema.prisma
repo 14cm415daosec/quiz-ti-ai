@@ -49,3 +49,12 @@ model Answer {
   score        Int
   aiFeedback   String
 }
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+}
