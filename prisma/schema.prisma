@@ -7,14 +7,41 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model AdminUser {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         String        @default("ADMIN")
+  createdAt    DateTime      @default(now())
+  projects     QuizProject[]
+}
+
+model QuizProject {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  adminId     String
+  admin       AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  quizzes     Quiz[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([adminId])
+}
+
 model Quiz {
   id          String       @id @default(cuid())
   slug        String       @unique
   title       String
   description String?
+  projectId   String?
+  project     QuizProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
   createdAt   DateTime     @default(now())
   questions   Question[]
   submissions Submission[]
+
+  @@index([projectId])
 }
 
 model Question {
@@ -48,13 +75,4 @@ model Answer {
   userAnswer   String
   score        Int
   aiFeedback   String
-}
-
-model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  role         String   @default("ADMIN")
-  createdAt    DateTime @default(now())
 }

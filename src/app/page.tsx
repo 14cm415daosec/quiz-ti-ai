@@ -1,146 +1,109 @@
-import { Suspense } from "react";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { cleanupExpiredSubmissions } from "@/lib/cleanup-submissions";
-import { QuizBuilder } from "@/components/QuizBuilder";
-import { DeleteQuizButton } from "@/components/DeleteQuizButton";
-import { CopyQuizLink } from "@/components/CopyQuizLink";
+import { getSession } from "@/lib/auth";
+export const instant = false;
 
-function EyeIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
+type HomePageProps = {
+  searchParams: Promise<{ project?: string }>;
+};
 
-async function QuizList() {
-  await cleanupExpiredSubmissions();
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const session = await getSession();
+  if (!session?.adminId) {
+    redirect("/admin/login");
+  }
 
-  const quizzes = await prisma.quiz.findMany({
-    orderBy: { createdAt: "desc" },
-    include: {
-      _count: {
+  const { project: queryProjectId } = await searchParams;
+  const cookieStore = await cookies();
+  const activeProjectId =
+    queryProjectId?.trim() || cookieStore.get("active_project_id")?.value;
+
+  if (!activeProjectId) {
+    redirect("/admin");
+  }
+
+  const project = await prisma.quizProject.findFirst({
+    where: {
+      id: activeProjectId,
+      adminId: session.adminId,
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      quizzes: {
+        orderBy: { createdAt: "desc" },
         select: {
-          questions: true,
-          submissions: true,
+          id: true,
+          slug: true,
+          title: true,
+          createdAt: true,
         },
       },
     },
   });
 
-  return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold text-slate-900">
-        Daftar Kuis Tersedia ({quizzes.length})
-      </h2>
+  if (!project) {
+    redirect("/admin");
+  }
 
-      {quizzes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-          Belum ada kuis. Mulai buat paket latihan pertama di sebelah kiri.
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {quizzes.map((quiz) => (
-            <div
-              key={quiz.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+  return (
+    <main className="min-h-screen bg-slate-950 p-6 text-slate-100 md:p-10">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <p className="text-xs uppercase tracking-wider text-emerald-400">
+              Project Aktif
+            </p>
+            <h1 className="text-2xl font-semibold text-white">{project.title}</h1>
+            <p className="text-sm text-slate-400">
+              {project.description || "Siap menyusun soal baru untuk project ini."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/admin"
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
             >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold text-slate-900">{quiz.title}</h3>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                    {quiz._count.questions} soal
-                  </span>
-                  <DeleteQuizButton quizId={quiz.id} quizTitle={quiz.title} />
-                </div>
-              </div>
-
-              {quiz.description && (
-                <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                  {quiz.description}
-                </p>
-              )}
-
-              <div className="mt-2">
-                <CopyQuizLink slug={quiz.slug} />
-              </div>
-
-              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-                <Link
-                  href={`/quiz/${quiz.slug}/submissions`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-slate-600 transition-colors hover:text-indigo-700"
-                  title="Lihat daftar peserta dan skor nilai di tab baru"
-                >
-                  <EyeIcon />
-                  <span>Peserta ({quiz._count.submissions})</span>
-                </Link>
-
-                <Link
-                  href={`/quiz/${quiz.slug}/edit`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-indigo-600 hover:text-indigo-800"
-                >
-                  Edit Soal
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function HomePage() {
-  return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <header className="space-y-2">
-          <span className="inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
-            Mentor &amp; AI Feedback — Teknik Informatika
-          </span>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            Ruang Latihan &amp; Evaluasi Bertahap
-          </h1>
-          <p className="max-w-2xl text-sm text-slate-600">
-            Buat soal dari dasar hingga lanjut, bagikan tautan latihan ke
-            temanmu, lalu biarkan Gemini AI menilai jawaban dan memberikan
-            penjelasan yang mudah dipahami.
-          </p>
+              ← Kembali ke Beranda Project
+            </Link>
+          </div>
         </header>
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          <section className="lg:col-span-7">
-            <QuizBuilder />
-          </section>
+        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-medium text-white">
+              Builder Soal ({project.quizzes.length} kuis)
+            </h2>
+            <span className="text-xs text-slate-400">
+              Admin: {session.email}
+            </span>
+          </div>
 
-          <aside className="lg:col-span-5">
-            <Suspense
-              fallback={
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-                  Memuat daftar kuis...
-                </div>
-              }
-            >
-              <QuizList />
-            </Suspense>
-          </aside>
-        </div>
+          <p className="mt-2 text-sm text-slate-400">
+            Hubungkan komponen builder kuis/soal lama kamu ke{" "}
+            <code className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">
+              projectId={project.id}
+            </code>{" "}
+            agar soal dan submission tersimpan di project ini.
+          </p>
+
+          {project.quizzes.length > 0 && (
+            <ul className="mt-4 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/60">
+              {project.quizzes.map((quiz) => (
+                <li
+                  key={quiz.id}
+                  className="flex items-center justify-between px-4 py-3 text-sm"
+                >
+                  <span className="font-medium text-slate-100">{quiz.title}</span>
+                  <span className="text-xs text-slate-400">/quiz/{quiz.slug}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </main>
   );

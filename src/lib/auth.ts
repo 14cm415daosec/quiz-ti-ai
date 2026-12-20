@@ -11,6 +11,10 @@ type SessionPayload = {
   exp: number;
 };
 
+export type NormalizedSession = SessionPayload & {
+  adminId: string;
+};
+
 function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET;
   if (!secret || secret.length < 16) {
@@ -97,5 +101,15 @@ export function getSessionCookieOptions() {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
+  };
+}
+
+export async function getSession(): Promise<NormalizedSession | null> {
+  const session = await getAdminSession();
+  if (!session?.userId) return null;
+
+  return {
+    ...session,
+    adminId: session.userId,
   };
 }
