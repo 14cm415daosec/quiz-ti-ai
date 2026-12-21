@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type ProjectItem = {
   id: string;
@@ -14,9 +15,11 @@ type ProjectItem = {
 export function AdminProjectsDashboard({
   userEmail,
   initialProjects,
+  isAdmin = false,
 }: {
   userEmail: string;
   initialProjects: ProjectItem[];
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const [projects, setProjects] = useState<ProjectItem[]>(initialProjects);
@@ -96,7 +99,7 @@ export function AdminProjectsDashboard({
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
+    router.push("/login");
     router.refresh();
   }
 
@@ -111,12 +114,22 @@ export function AdminProjectsDashboard({
             <h1 className="text-2xl font-semibold">Quiz TI AI Workspace</h1>
             <p className="text-sm text-slate-400">Login sebagai {userEmail}</p>
           </div>
-          <button
-            onClick={handleLogout}
-            className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-900"
-          >
-            Logout
-          </button>
+          <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
+              >
+                Panel Admin
+              </Link>
+            )}
+            <button
+              onClick={handleLogout}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-900"
+            >
+              Logout
+            </button>
+          </div>
         </header>
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
