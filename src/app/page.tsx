@@ -12,6 +12,9 @@ export default async function HomePage() {
   }
 
   const projects = await prisma.quizProject.findMany({
+    where: {
+      adminId: session.adminId,
+    },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -36,12 +39,14 @@ export default async function HomePage() {
             <p className="text-sm text-slate-400">Login sebagai {session.email}</p>
           </div>
           <div className="flex items-center gap-2">
-            <Link
-              href="/admin"
-              className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
-            >
-              Panel Admin
-            </Link>
+            {session.role === "ADMIN" && (
+              <Link
+                href="/admin"
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
+              >
+                Panel Admin
+              </Link>
+            )}
             <form action="/api/auth/logout" method="POST">
               <button
                 type="submit"
@@ -59,7 +64,7 @@ export default async function HomePage() {
               Belum ada project saat ini
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Project yang sudah dibuat akan tampil di sini.
+              Project yang kamu buat akan tampil di sini.
             </p>
           </div>
         ) : (
