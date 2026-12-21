@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+const ADMIN_WHATSAPP_URL =
+  "https://wa.me/6283169356855?text=Halo%20admin%2C%20saya%20ingin%20meminta%20akun%20untuk%20masuk%20ke%20Quiz%20TI%20AI.";
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -102,7 +105,16 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-5 border-t border-slate-800 pt-4 text-center text-xs text-slate-400">
-          Belum punya akun? Hubungi admin untuk dibuatkan akun.
+          Belum punya akun?{" "}
+          <a
+            href={ADMIN_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
+          >
+            Hubungi admin
+          </a>{" "}
+          untuk dibuatkan akun.
         </p>
       </div>
     </main>
