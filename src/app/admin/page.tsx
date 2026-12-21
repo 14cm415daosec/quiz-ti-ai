@@ -4,8 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { ParticipantsManager } from "@/components/ParticipantsManager";
 
-export const dynamic = "force-dynamic";
-
 export default async function AdminPage() {
   const session = await getSession();
 
