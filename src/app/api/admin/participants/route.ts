@@ -76,3 +76,43 @@ export async function POST(req: Request) {
     );
   }
 }
+
+export async function DELETE(req: Request) {
+  const session = await getSession();
+  if (!session?.adminId || session.role !== "ADMIN") {
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id")?.trim();
+
+  if (!id) {
+    return NextResponse.json(
+      { error: "ID peserta wajib disertakan." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const target = await prisma.adminUser.findUnique({
+      where: { id },
+      select: { id: true, role: true },
+    });
+
+    if (!target || target.role !== "PARTICIPANT") {
+      return NextResponse.json(
+        { error: "Akun peserta tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    await prisma.adminUser.delete({ where: { id } });
+
+    return NextResponse.json({ success: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Gagal menghapus akun peserta." },
+      { status: 500 }
+    );
+  }
+}
