@@ -1,109 +1,106 @@
-import Link from "next/link";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
-export const instant = false;
+"use client";
 
-type HomePageProps = {
-  searchParams: Promise<{ project?: string }>;
-};
+import { useState } from "react";
 
-export default async function HomePage({ searchParams }: HomePageProps) {
-  const session = await getSession();
-  if (!session?.adminId) {
-    redirect("/login");
-  }
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const { project: queryProjectId } = await searchParams;
-  const cookieStore = await cookies();
-  const activeProjectId =
-    queryProjectId?.trim() || cookieStore.get("active_project_id")?.value;
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
 
-  if (!activeProjectId) {
-    redirect("/admin");
-  }
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-  const project = await prisma.quizProject.findFirst({
-    where: {
-      id: activeProjectId,
-      adminId: session.adminId,
-    },
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      quizzes: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          createdAt: true,
-        },
-      },
-    },
-  });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Email atau password salah.");
+        setLoading(false);
+        return;
+      }
 
-  if (!project) {
-    redirect("/admin");
+      // Admin langsung ke /admin, peserta ke /
+      const target = data?.user?.role === "ADMIN" ? "/admin" : "/";
+      window.location.href = target;
+    } catch {
+      setError("Terjadi gangguan jaringan saat login.");
+      setLoading(false);
+    }
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 p-6 text-slate-100 md:p-10">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
+      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 font-bold text-indigo-300">
+            TI
+          </div>
           <div>
-            <p className="text-xs uppercase tracking-wider text-emerald-400">
-              Project Aktif
-            </p>
-            <h1 className="text-2xl font-semibold text-white">{project.title}</h1>
-            <p className="text-sm text-slate-400">
-              {project.description || "Siap menyusun soal baru untuk project ini."}
+            <h1 className="text-lg font-semibold">Login Quiz TI AI</h1>
+            <p className="text-xs text-slate-400">
+              Masuk dengan akun yang diberikan admin
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/admin"
-              className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="email" className="mb-1 block text-xs text-slate-300">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="nama@email.com"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-indigo-400"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="password"
+              className="mb-1 block text-xs text-slate-300"
             >
-              ← Kembali ke Beranda Project
-            </Link>
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Masukkan password"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-indigo-400"
+            />
           </div>
-        </header>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-medium text-white">
-              Builder Soal ({project.quizzes.length} kuis)
-            </h2>
-            <span className="text-xs text-slate-400">
-              Admin: {session.email}
-            </span>
-          </div>
-
-          <p className="mt-2 text-sm text-slate-400">
-            Hubungkan komponen builder kuis/soal lama kamu ke{" "}
-            <code className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">
-              projectId={project.id}
-            </code>{" "}
-            agar soal dan submission tersimpan di project ini.
-          </p>
-
-          {project.quizzes.length > 0 && (
-            <ul className="mt-4 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/60">
-              {project.quizzes.map((quiz) => (
-                <li
-                  key={quiz.id}
-                  className="flex items-center justify-between px-4 py-3 text-sm"
-                >
-                  <span className="font-medium text-slate-100">{quiz.title}</span>
-                  <span className="text-xs text-slate-400">/quiz/{quiz.slug}</span>
-                </li>
-              ))}
-            </ul>
+          {error && (
+            <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              {error}
+            </p>
           )}
-        </section>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+          >
+            {loading ? "Memverifikasi..." : "Masuk"}
+          </button>
+        </form>
       </div>
     </main>
   );
