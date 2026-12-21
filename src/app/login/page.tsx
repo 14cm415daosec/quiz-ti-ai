@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,13 +22,13 @@ export default function LoginPage() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Login gagal.");
+        setError(data.error || "Email atau password salah.");
         setLoading(false);
         return;
       }
 
-      router.push("/");
-      router.refresh();
+      // Gunakan hard redirect agar cookie sesi langsung terbaca oleh server
+      window.location.href = "/";
     } catch {
       setError("Terjadi gangguan jaringan saat login.");
       setLoading(false);
@@ -41,11 +39,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
       <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
         <div className="mb-6 flex items-center gap-3">
-          <div
-            className={`flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 font-bold text-indigo-300 ${
-              loading ? "animate-spin" : ""
-            }`}
-          >
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 font-bold text-indigo-300">
             TI
           </div>
           <div>
