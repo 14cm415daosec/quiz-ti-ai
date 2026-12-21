@@ -27,7 +27,7 @@ export default function LoginPage() {
         return;
       }
 
-      // Gunakan hard redirect agar cookie sesi langsung terbaca oleh server
+      // Semua user setelah login diarahkan ke halaman utama (/)
       window.location.href = "/";
     } catch {
       setError("Terjadi gangguan jaringan saat login.");
@@ -100,6 +100,10 @@ export default function LoginPage() {
             {loading ? "Memverifikasi..." : "Masuk"}
           </button>
         </form>
+
+        <p className="mt-5 border-t border-slate-800 pt-4 text-center text-xs text-slate-400">
+          Belum punya akun? Hubungi admin untuk dibuatkan akun.
+        </p>
       </div>
     </main>
   );

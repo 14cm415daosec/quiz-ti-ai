@@ -1,106 +1,85 @@
-"use client";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 
-import { useState } from "react";
+export const instant = false;
 
-export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "Email atau password salah.");
-        setLoading(false);
-        return;
-      }
-
-      // Admin langsung ke /admin, peserta ke /
-      const target = data?.user?.role === "ADMIN" ? "/admin" : "/";
-      window.location.href = target;
-    } catch {
-      setError("Terjadi gangguan jaringan saat login.");
-      setLoading(false);
-    }
+export default async function HomePage() {
+  const session = await getSession();
+  if (!session?.adminId) {
+    redirect("/login");
   }
 
+  const projects = await prisma.quizProject.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      createdAt: true,
+      _count: {
+        select: { quizzes: true },
+      },
+    },
+  });
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 font-bold text-indigo-300">
-            TI
-          </div>
+    <main className="min-h-screen bg-slate-950 p-6 text-slate-100 md:p-10">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
-            <h1 className="text-lg font-semibold">Login Quiz TI AI</h1>
-            <p className="text-xs text-slate-400">
-              Masuk dengan akun yang diberikan admin
+            <p className="text-xs uppercase tracking-wider text-indigo-400">
+              Quiz TI AI Workspace
             </p>
+            <h1 className="text-2xl font-semibold text-white">Daftar Project</h1>
+            <p className="text-sm text-slate-400">Login sebagai {session.email}</p>
           </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="mb-1 block text-xs text-slate-300">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@email.com"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-indigo-400"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="password"
-              className="mb-1 block text-xs text-slate-300"
+          <div className="flex items-center gap-2">
+            <Link
+              href="/admin"
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
             >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan password"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-indigo-400"
-            />
+              Panel Admin
+            </Link>
+            <form action="/api/auth/logout" method="POST">
+              <button
+                type="submit"
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
+              >
+                Logout
+              </button>
+            </form>
           </div>
+        </header>
 
-          {error && (
-            <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-              {error}
+        {projects.length === 0 ? (
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-10 text-center">
+            <p className="text-sm font-medium text-slate-200">
+              Belum ada project saat ini
             </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
-          >
-            {loading ? "Memverifikasi..." : "Masuk"}
-          </button>
-        </form>
+            <p className="mt-1 text-xs text-slate-400">
+              Project yang sudah dibuat akan tampil di sini.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {projects.map((project) => (
+              <div
+                key={project.id}
+                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+              >
+                <h2 className="font-semibold text-white">{project.title}</h2>
+                <p className="mt-1 line-clamp-2 text-xs text-slate-400">
+                  {project.description || "Tidak ada deskripsi."}
+                </p>
+                <p className="mt-4 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
+                  {project._count.quizzes} kuis
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </main>
   );

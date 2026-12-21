@@ -1,20 +1,27 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { ParticipantsManager } from "@/components/ParticipantsManager";
+import { AdminGate } from "@/components/AdminGate";
 
 export default async function AdminPage() {
   const session = await getSession();
 
-  // Jika belum login, arahkan ke /login
   if (!session?.adminId) {
     redirect("/login");
   }
 
-  // Jika yang login bukan ADMIN (mis. peserta), arahkan ke /
   if (session.role !== "ADMIN") {
     redirect("/");
+  }
+
+  const cookieStore = await cookies();
+  const isUnlocked = cookieStore.get("admin_gate_unlocked")?.value === "1";
+
+  if (!isUnlocked) {
+    return <AdminGate />;
   }
 
   const projects = await prisma.quizProject.findMany({
@@ -53,14 +60,22 @@ export default async function AdminPage() {
             </p>
           </div>
 
-          <form action="/api/auth/logout" method="POST">
-            <button
-              type="submit"
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
               className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
             >
-              Logout
-            </button>
-          </form>
+              ← Beranda Project
+            </Link>
+            <form action="/api/auth/logout" method="POST">
+              <button
+                type="submit"
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-900"
+              >
+                Logout
+              </button>
+            </form>
+          </div>
         </header>
 
         {/* Daftar Project */}
@@ -96,7 +111,7 @@ export default async function AdminPage() {
                   </p>
                   <div className="mt-4 flex items-center justify-between border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
                     <span>{project._count.quizzes} kuis</span>
-                    <span className="text-indigo-400 group-hover:translate-x-0.5 transition">
+                    <span className="text-indigo-400 transition group-hover:translate-x-0.5">
                       Buka →
                     </span>
                   </div>
