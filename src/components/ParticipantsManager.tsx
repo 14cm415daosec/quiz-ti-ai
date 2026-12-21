@@ -111,9 +111,15 @@ export function ParticipantsManager() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-3">
+      <form
+        onSubmit={handleSubmit}
+        autoComplete="off"
+        className="grid gap-3 sm:grid-cols-3"
+      >
         <input
           type="text"
+          name="participant-name"
+          autoComplete="off"
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -122,6 +128,8 @@ export function ParticipantsManager() {
         />
         <input
           type="email"
+          name="participant-email"
+          autoComplete="off"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -130,6 +138,8 @@ export function ParticipantsManager() {
         />
         <input
           type="password"
+          name="participant-password"
+          autoComplete="new-password"
           required
           minLength={8}
           value={password}

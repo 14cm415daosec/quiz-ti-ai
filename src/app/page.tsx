@@ -12,7 +12,7 @@ type HomePageProps = {
 export default async function HomePage({ searchParams }: HomePageProps) {
   const session = await getSession();
   if (!session?.adminId) {
-    redirect("/admin/login");
+    redirect("/login");
   }
 
   const { project: queryProjectId } = await searchParams;
