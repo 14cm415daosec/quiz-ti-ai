@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ruang Latihan TI — Mentor & AI Feedback",
-  description:
-    "Platform latihan dan evaluasi bertahap Teknik Informatika dengan umpan balik Gemini AI.",
+  title: "Quiz TI AI — AI-Powered Quiz Workspace",
+  description: "Platform kuis dan penilaian otomatis berbasis AI.",
+  icons: {
+    icon: "/logo-quiz.png",
+    apple: "/logo-quiz.png",
+  },
 };
 
 export default function RootLayout({
