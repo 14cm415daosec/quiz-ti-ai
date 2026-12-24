@@ -22,6 +22,7 @@ function toSlug(title: string): string {
 }
 
 export async function createQuizAction(params: {
+  projectId?: string;
   title: string;
   description?: string;
   questions: QuestionInput[];
@@ -83,6 +84,7 @@ export async function createQuizAction(params: {
         title: cleanTitle,
         description: cleanDescription,
         slug,
+        ...(params.projectId ? { projectId: params.projectId } : {}),
         questions: {
           create: normalizedQuestions.map((q, index) => ({
             order: index,

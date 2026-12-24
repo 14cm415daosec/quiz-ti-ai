@@ -87,7 +87,7 @@ export default async function HomePage({
           </header>
 
           {/* Pembuat Paket Soal & Rubrik AI */}
-          <QuizBuilder />
+          <QuizBuilder projectId={activeProject.id} />
 
           {/* Daftar Kuis yang Sudah Dibuat di Project Ini */}
           <section className="space-y-4">

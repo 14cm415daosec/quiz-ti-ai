@@ -47,7 +47,7 @@ const HAS_OPTIONS: FormQuestionType[] = [
   "dropdown",
 ];
 
-export function QuizBuilder() {
+export function QuizBuilder({ projectId }: { projectId?: string }) {
   const router = useRouter();
   const nextSeqRef = useRef(2);
 
@@ -92,7 +92,6 @@ export function QuizBuilder() {
     });
     setActiveId(newQ.id);
 
-    // Otomatis gulir halus ke soal baru
     setTimeout(() => {
       const el = document.getElementById(`question-card-${newQ.id}`);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -198,7 +197,6 @@ export function QuizBuilder() {
     setSuccessMsg(null);
     setCreatedSlug(null);
 
-    // Petakan tipe soal ala Google Forms ke format backend & AI grader yang sudah ada
     const payloadQuestions: QuestionInput[] = questions.map((q) => {
       const isMulti = HAS_OPTIONS.includes(q.type);
       let rubricText = q.rubric.trim();
@@ -229,6 +227,7 @@ export function QuizBuilder() {
 
     startTransition(async () => {
       const res = await createQuizAction({
+        projectId,
         title,
         description,
         questions: payloadQuestions,
@@ -509,7 +508,7 @@ export function QuizBuilder() {
                 />
               </div>
 
-              {/* Toolbar Bawah di Setiap Kartu Soal (Tidak Perlu Gulir ke Atas) */}
+              {/* Toolbar Bawah di Setiap Kartu Soal */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -626,7 +625,7 @@ export function QuizBuilder() {
         </button>
       </div>
 
-      {/* Floating Toolbar Kanan (Hanya tampil di layar lebar, ala Google Forms) */}
+      {/* Floating Toolbar Kanan */}
       <div className="fixed bottom-6 right-6 z-40 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
         <button
           type="button"
