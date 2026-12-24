@@ -42,9 +42,11 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
       <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 font-bold text-indigo-300">
-            TI
-          </div>
+          <img
+          src="/logo-quiz.png"
+          alt="Logo Quiz TI AI"
+          className="h-11 w-11 rounded-xl bg-white object-contain p-0.5 shadow"
+          />
           <div>
             <h1 className="text-lg font-semibold">Login Quiz TI AI</h1>
             <p className="text-xs text-slate-400">
